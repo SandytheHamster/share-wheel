@@ -37,6 +37,7 @@ const confirmMessage = document.querySelector("#confirmMessage");
 const confirmYes = document.querySelector("#confirmYes");
 const confirmNo = document.querySelector("#confirmNo");
 let confirmCallback = null;
+let shouldReplacePeopleCount = false;
 
 function askConfirm(message, callback) {
   confirmMessage.textContent = message;
@@ -229,10 +230,32 @@ tabs.forEach((tab) => {
   tab.addEventListener("click", () => showView(tab.dataset.view));
 });
 
-peopleCount.addEventListener("focus", () => peopleCount.select());
+peopleCount.addEventListener("focus", () => {
+  shouldReplacePeopleCount = true;
+  peopleCount.value = "";
+});
+peopleCount.addEventListener("pointerdown", () => {
+  shouldReplacePeopleCount = true;
+});
+peopleCount.addEventListener("beforeinput", (event) => {
+  if (event.inputType === "insertText" && event.data && !/^\d$/.test(event.data)) {
+    event.preventDefault();
+    return;
+  }
+
+  if (shouldReplacePeopleCount && event.inputType === "insertText" && event.data) {
+    event.preventDefault();
+    peopleCount.value = event.data;
+    shouldReplacePeopleCount = false;
+    syncNames();
+  }
+});
 peopleCount.addEventListener("input", () => syncNames());
 peopleCount.addEventListener("change", () => syncNames(true));
-peopleCount.addEventListener("blur", () => syncNames(true));
+peopleCount.addEventListener("blur", () => {
+  shouldReplacePeopleCount = false;
+  syncNames(true);
+});
 nameInput.addEventListener("input", syncNames);
 
 document.querySelector("#addQuestionButton").addEventListener("click", () => addQuestion());
@@ -261,5 +284,5 @@ document.querySelectorAll(".spin-button").forEach((button) => {
 });
 
 addQuestion();
-syncNames(true);
+syncNames();
 showView("homeView");
